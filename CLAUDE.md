@@ -27,4 +27,4 @@ A memory palace for routes: trace a route on an OpenStreetMap map by clicking ea
 
 - `node --test "tests/*.test.js"`.
 - Typecheck: tsc and `@types/leaflet` installed in a scratch folder, then from `src/`: `tsc -p jsconfig.json --typeRoots <scratch>/node_modules/@types --types leaflet --allowUmdGlobalAccess`, 0 errors expected.
-- Locally: `py -m http.server 8010 --directory src` (also in `.claude/launch.json`). Python's server lets browsers cache modules: reload hard after edits.
+- Locally: the VS Code task "Serve Roads", or `py -m http.server 8010 --directory src` (also in `.claude/launch.json`). It needs a server: browsers refuse ES modules from `file://`, and OSM tiles expect a Referer. Python's server lets browsers cache modules: reload hard after edits.
