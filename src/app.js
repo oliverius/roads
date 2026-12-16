@@ -6,6 +6,7 @@ import { ListView } from "./views/ListView.js";
 import { MapView } from "./views/MapView.js";
 
 /** @typedef {import("./Store.js").Route} Route */
+/** @typedef {import("./Store.js").Profile} Profile */
 /** @typedef {import("./Geo.js").Point} Point */
 /** @typedef {"view" | "trace" | "pin"} Mode */
 
@@ -63,7 +64,7 @@ const list = new ListView($("list"), {
 });
 
 $("new-route").addEventListener("click", () => {
-  current = { id: `r${Date.now().toString(36)}`, name: `Route ${routes.length + 1}`, waypoints: [], steps: [], pins: [] };
+  current = { id: `r${Date.now().toString(36)}`, name: `Route ${routes.length + 1}`, profile: "foot", waypoints: [], steps: [], pins: [] };
   routes.push(current);
   ticked.clear();
   reversed = false;
@@ -101,6 +102,9 @@ routeName.addEventListener("input", () => {
   save();
   fillRouteSelect();
 });
+
+$("walk").addEventListener("click", () => setProfile("foot"));
+$("drive").addEventListener("click", () => setProfile("car"));
 
 $("trace").addEventListener("click", () => {
   if (!current) return status("Create a route first.");
@@ -187,6 +191,20 @@ function addPin(p) {
   /** @type {HTMLInputElement | null} */ (document.querySelector(`[data-id="p${next}"] .label`))?.focus();
 }
 
+/** @param {Profile} profile */
+function setProfile(profile) {
+  if (!current) return status("Create a route first.");
+  if (current.profile === profile) return;
+  const traced = current.waypoints.length > 1;
+  if (traced && !agreeToRetrace()) return;
+  current.profile = profile;
+  if (traced) route();
+  else {
+    save();
+    render();
+  }
+}
+
 /** Re-routing rebuilds the steps, so their labels and notes would go: ask once per tracing. */
 function agreeToRetrace() {
   if (!current || retraceAgreed) return true;
@@ -211,7 +229,7 @@ async function route() {
   status("Finding the roads…");
   render();
   try {
-    const legs = await fetchLegs(target.waypoints);
+    const legs = await fetchLegs(target.waypoints, target.profile);
     if (request !== routingRequest) return;
     target.steps = buildSteps(legs);
     ticked.clear();
@@ -268,6 +286,8 @@ function drawMap() {
 function render() {
   fillRouteSelect();
   routeName.value = current?.name ?? "";
+  $("walk").setAttribute("aria-pressed", String(current?.profile === "foot"));
+  $("drive").setAttribute("aria-pressed", String(current?.profile === "car"));
   list.render(current, reversed, ticked);
   drawMap();
 }

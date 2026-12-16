@@ -8,11 +8,13 @@
 /** @typedef {import("./Geo.js").Point} Point */
 /** @typedef {import("./Steps.js").Step} Step */
 /** @typedef {import("./Steps.js").Pin} Pin */
-/** @typedef {{ id: string, name: string, waypoints: Point[], steps: Step[], pins: Pin[] }} Route */
+/** How the route is travelled, which decides the roads it may use. @typedef {"foot" | "car"} Profile */
+/** @typedef {{ id: string, name: string, profile: Profile, waypoints: Point[], steps: Step[], pins: Pin[] }} Route */
 /** @typedef {{ version: 1, routes: Route[] }} Document */
 
 export const STORAGE_KEY = "oliverius.roads";
 const TURNS = ["left", "right", "straight", "uturn"];
+const PROFILES = ["foot", "car"];
 
 export class Store {
   #storage;
@@ -62,12 +64,16 @@ export function parseDocument(text) {
     throw new Error("That file isn't JSON.");
   }
   if (!doc || doc.version !== 1 || !Array.isArray(doc.routes)) throw new Error("That file isn't a roads export.");
-  doc.routes.forEach((/** @type {any} */ route, /** @type {number} */ i) => {
+  doc.routes = doc.routes.map((/** @type {any} */ route, /** @type {number} */ i) => {
     const where = `Route ${i + 1}`;
     check(isText(route?.id) && isText(route.name), `${where} needs an id and a name.`);
+    // Routes from before walking existed were all driven.
+    const profile = route.profile ?? "car";
+    check(PROFILES.includes(profile), `${where} has an unknown profile.`);
     check(Array.isArray(route.waypoints) && route.waypoints.every(isPoint), `${where} has a bad waypoint.`);
     check(Array.isArray(route.steps) && route.steps.every(isStep), `${where} has a bad step.`);
     check(Array.isArray(route.pins) && route.pins.every(isPin), `${where} has a bad pin.`);
+    return { id: route.id, name: route.name, profile, waypoints: route.waypoints, steps: route.steps, pins: route.pins };
   });
   return doc;
 }

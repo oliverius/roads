@@ -10,6 +10,7 @@ function memoryStorage(initial = {}) {
 const route = {
   id: "r1",
   name: "Home → Supermarket",
+  profile: "foot",
   waypoints: [{ lat: 51.5, lon: -0.1 }, { lat: 51.51, lon: -0.09 }],
   steps: [
     { id: "s1", kind: "road", osmName: "Elm Close", label: null, note: "", bearingDeg: 0, distanceM: 400,
@@ -42,4 +43,12 @@ test("export round-trips and imports say what is wrong", () => {
   assert.throws(() => parseDocument(toJson([badPin])), /Route 1 has a bad pin/);
   const badTurn = { ...route, steps: [{ ...route.steps[1], turn: "sideways" }] };
   assert.throws(() => parseDocument(toJson([badTurn])), /bad step/);
+});
+
+test("routes saved before walking existed read as driven, and the profile is checked", () => {
+  const { profile, ...old } = route;
+  const [read] = parseDocument(JSON.stringify({ version: 1, routes: [old] })).routes;
+  assert.equal(read.profile, "car");
+  assert.deepEqual(Object.keys(read), ["id", "name", "profile", "waypoints", "steps", "pins"]);
+  assert.throws(() => parseDocument(toJson([{ ...route, profile: "horse" }])), /unknown profile/);
 });

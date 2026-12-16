@@ -9,6 +9,7 @@ Later ideas, not in v1.
 - Show a warning when a click is far from any road (it snaps to whatever is nearest, sometimes a service road).
 - Quiz mode: "you're at junction 2 heading back: which way?", in both directions.
 - Spaced repetition for the quiz.
-- Walking and driving routing profiles.
+- Name an unnamed footway after the named road running alongside it (an Overpass lookup), if unnamed pavements turn out to clutter real walks.
+- Cycling profile (FOSSGIS has one).
 - Follow along with GPS on a phone.
 - Highlight the whole road through the city (Overpass query), not just the route segment.

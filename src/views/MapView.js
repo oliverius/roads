@@ -28,7 +28,7 @@ export class MapView {
     this.#map = L.map(element).setView([51.505, -0.09], 13);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routes by <a href="https://project-osrm.org">OSRM</a>',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routes by <a href="https://project-osrm.org">OSRM</a> (walking via <a href="https://routing.openstreetmap.de">FOSSGIS</a>)',
     }).addTo(this.#map);
     this.#routeLayer = L.layerGroup().addTo(this.#map);
     this.#highlightLayer = L.layerGroup().addTo(this.#map);

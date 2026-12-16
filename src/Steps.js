@@ -79,18 +79,29 @@ export function buildSteps(legs) {
     }
   }
 
+  // Carrying straight on along the same road isn't a decision, so it isn't a junction: on foot,
+  // a crossing or a short unnamed pavement often splits a road this way.
+  for (let i = 1; i < roads.length; ) {
+    const gap = gaps[i - 1];
+    const straight = classifyTurn(turnBetween(roads[i - 1].line, roads[i].line)) === "straight";
+    if (roads[i].name === roads[i - 1].name && straight && !gap.roundabout && !gap.uturn) {
+      appendLine(roads[i - 1].line, [...gap.line, ...roads[i].line]);
+      roads.splice(i, 1);
+      gaps.splice(i - 1, 1);
+    } else {
+      i++;
+    }
+  }
+
   /** @type {Step[]} */
   const steps = [];
   const nextId = () => `s${steps.length + 1}`;
   roads.forEach((road, i) => {
     if (i > 0) {
-      const prev = roads[i - 1].line;
-      const inHeading = bearingDeg(pointAt(prev, lengthM(prev) - HEADING_SPAN_M), prev[prev.length - 1]);
-      const outHeading = bearingDeg(road.line[0], pointAt(road.line, HEADING_SPAN_M));
       const { roundabout, uturn, line: gapLine } = gaps[i - 1];
       steps.push({
         id: nextId(), kind: "junction", osmName: road.name, label: null, note: "",
-        turn: uturn ? "uturn" : classifyTurn(turnDeg(inHeading, outHeading)), roundabout,
+        turn: uturn ? "uturn" : classifyTurn(turnBetween(roads[i - 1].line, road.line)), roundabout,
         at: gapLine.length ? centroid(gapLine) : road.line[0],
       });
     }
@@ -101,6 +112,13 @@ export function buildSteps(legs) {
     });
   });
   return steps;
+}
+
+/** Signed turn from the end of one road onto the start of the next. @param {Point[]} from @param {Point[]} to */
+function turnBetween(from, to) {
+  const inHeading = bearingDeg(pointAt(from, lengthM(from) - HEADING_SPAN_M), from[from.length - 1]);
+  const outHeading = bearingDeg(to[0], pointAt(to, HEADING_SPAN_M));
+  return turnDeg(inHeading, outHeading);
 }
 
 /** @param {number} angle signed degrees, right positive @returns {Turn} */

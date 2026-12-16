@@ -158,3 +158,16 @@ test("a waypoint clicked on a roundabout stays part of that junction", () => {
   assert.equal(steps[1].roundabout, true);
   assert.equal(steps[1].turn, "left");
 });
+
+test("straight on along the same road across a crossing is one road, a turn back onto it is not", () => {
+  const steps = buildSteps([{
+    steps: [
+      step("Whitehall", "depart", [0, 0], [0, -160]),
+      step("", "continue", [0, -160], [2, -175]),
+      step("Whitehall", "continue", [2, -175], [2, -300]),
+      step("", "turn", [2, -300], [40, -300]),
+      step("Whitehall", "turn", [40, -300], [40, -200]),
+    ],
+  }]);
+  assert.deepEqual(steps.map((s) => (s.kind === "road" ? `road ${s.distanceM}` : s.turn)), ["road 300", "uturn", "road 100"]);
+});

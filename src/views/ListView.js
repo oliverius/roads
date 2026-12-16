@@ -53,25 +53,26 @@ export class ListView {
       return;
     }
 
+    const way = route.profile === "foot" ? "path" : "road";
     const rows = itinerary(route.steps, route.pins, reversed);
     const firstRoad = rows.find((r) => r.type === "road");
     const lastRoad = [...rows].reverse().find((r) => r.type === "road");
-    if (firstRoad?.type === "road") this.#element.append(endRow("Start", firstRoad.road));
+    if (firstRoad?.type === "road") this.#element.append(endRow("Start", firstRoad.road, way));
     for (const row of rows) {
       if (row.type === "road") {
         const { road, headingDeg } = row;
-        this.#element.append(this.#locus(road, ROAD_ICON, road.osmName || "Unnamed road",
-          `${formatDistance(road.distanceM)} · heading ${compass(headingDeg)}`, road.line[0], ticked));
+        this.#element.append(this.#locus(road, ROAD_ICON, road.osmName || `Unnamed ${way}`,
+          `${road.osmName ? "" : "No name on the map · "}${formatDistance(road.distanceM)} · heading ${compass(headingDeg)}`, road.line[0], ticked));
       } else if (row.type === "junction") {
         const { junction, turn, onto } = row;
-        const what = `${TURN_TEXT[turn]}${junction.roundabout ? " at the roundabout" : ""} onto ${onto.label ?? (onto.osmName || "an unnamed road")}`;
+        const what = `${TURN_TEXT[turn]}${junction.roundabout ? " at the roundabout" : ""} onto ${onto.label ?? (onto.osmName || `an unnamed ${way}`)}`;
         this.#element.append(this.#locus(junction, TURN_ICON[turn], what, junction.label ? what : "Junction", junction.at, ticked));
       } else {
         const { pin, side } = row;
         this.#element.append(this.#locus(pin, PIN_ICON, "Pin", `On your ${side}`, pin.at, ticked));
       }
     }
-    if (lastRoad?.type === "road") this.#element.append(endRow("Arrive", lastRoad.road));
+    if (lastRoad?.type === "road") this.#element.append(endRow("Arrive", lastRoad.road, way));
   }
 
   /**
@@ -111,10 +112,10 @@ export class ListView {
   }
 }
 
-/** @param {string} word @param {import("../Steps.js").Road} road */
-function endRow(word, road) {
+/** @param {string} word @param {import("../Steps.js").Road} road @param {string} way */
+function endRow(word, road, way) {
   return el("div", { className: "row end" }, el("span"), el("span", { className: "icon" }, "⚑"),
-    el("div", { className: "body" }, el("div", { className: "end-text" }, `${word}: ${road.label ?? (road.osmName || "unnamed road")}`)));
+    el("div", { className: "body" }, el("div", { className: "end-text" }, `${word}: ${road.label ?? (road.osmName || `unnamed ${way}`)}`)));
 }
 
 /** @param {number} metres */
