@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildSteps, classifyTurn, itinerary, reverseTurn } from "../src/Steps.js";
 
 const origin = { lat: 51.5, lon: -0.1 };
@@ -116,4 +117,44 @@ test("itinerary forward and reversed, pins beside their road", () => {
     "left onto Elm Close",
     "road Elm Close 180",
   ]);
+});
+
+test("a real OSRM route: roundabouts, a U-turn, and a waypoint on a service road", () => {
+  const url = new URL("./fixtures/osrm-milton-keynes.json", import.meta.url);
+  const route = JSON.parse(readFileSync(url, "utf8")).routes[0];
+  const steps = buildSteps(route.legs);
+  const junctions = steps.filter((s) => s.kind === "junction")
+    .map((j) => `${j.turn}${j.roundabout ? " at roundabout" : ""} onto ${j.osmName}`);
+  assert.deepEqual(junctions, [
+    "right onto V7 Saxon Gate",
+    "uturn onto V7 Saxon Gate",
+    "left onto Avebury Boulevard",
+    "left at roundabout onto Marlborough Gate",
+    "uturn onto Marlborough Gate",
+    "left at roundabout onto Avebury Boulevard",
+    "right at roundabout onto Enmore Gate",
+    "left at roundabout onto H6 Childs Way",
+    "left at roundabout onto Overgate",
+  ]);
+});
+
+test("a waypoint clicked on a roundabout stays part of that junction", () => {
+  const steps = buildSteps([
+    {
+      steps: [
+        step("Saxon Gate", "depart", [0, 0], [0, 485]),
+        step("South Saxon Roundabout", "rotary", [0, 485], [15, 500], [30, 485]),
+        step("South Saxon Roundabout", "arrive", [30, 485]),
+      ],
+    },
+    {
+      steps: [
+        step("South Saxon Roundabout", "depart", [30, 485], [15, 470]),
+        step("Childs Way", "exit rotary", [15, 470], [-400, 470]),
+      ],
+    },
+  ]);
+  assert.deepEqual(steps.map((s) => `${s.kind}:${s.osmName}`), ["road:Saxon Gate", "junction:Childs Way", "road:Childs Way"]);
+  assert.equal(steps[1].roundabout, true);
+  assert.equal(steps[1].turn, "left");
 });

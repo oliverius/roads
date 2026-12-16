@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roads</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <section class="map-side">
+      <form id="place-form" class="place">
+        <input id="place" type="search" placeholder="Milton Keynes" aria-label="Go to a place">
+        <button type="submit">Go</button>
+      </form>
+      <div id="map"></div>
+    </section>
+    <aside class="panel">
+      <div class="bar">
+        <select id="route-select" aria-label="Route"></select>
+        <button id="new-route">New</button>
+        <button id="delete-route">Delete</button>
+      </div>
+      <input id="route-name" class="route-name" type="text" placeholder="Home to the supermarket" aria-label="Route name">
+      <div class="bar">
+        <button id="trace" aria-pressed="false">Trace</button>
+        <button id="undo-click">Undo click</button>
+        <button id="add-pin" aria-pressed="false">Add pin</button>
+        <button id="reverse" aria-pressed="false">Reverse</button>
+      </div>
+      <p id="hint" class="hint"></p>
+      <p id="status" class="status" role="status"></p>
+      <div id="list" class="list"></div>
+      <div class="bar foot">
+        <button id="export">Export</button>
+        <button id="import">Import</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

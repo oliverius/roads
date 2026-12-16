@@ -18,13 +18,13 @@ import { bearingDeg, distanceM, lengthM, locate, pointAt, turnDeg } from "./Geo.
  * @typedef {{ id: string, label: string, note: string, at: Point }} Pin
  */
 /**
- * The parts of an OSRM route (geometries=geojson, steps=true, roundabout_exits=true) used here.
+ * The parts of an OSRM route (geometries=geojson, steps=true) used here.
  * @typedef {{ name: string, distance: number, geometry: { coordinates: number[][] },
- *   maneuver: { type: string } }} OsrmStep
+ *   maneuver: { type: string, modifier?: string } }} OsrmStep
  * @typedef {{ steps: OsrmStep[] }} OsrmLeg
  */
 
-/** With roundabout_exits, these steps are the ring itself, from entry to exit. */
+/** These steps are the ring itself, from entry to exit; the next step ("exit roundabout") leaves it. */
 const RING_TYPES = new Set(["roundabout", "rotary"]);
 /** A small roundabout that OSRM describes as an ordinary turn onto the next road. */
 const ROUNDABOUT_TURN = "roundabout turn";
@@ -44,10 +44,17 @@ const COORD_SCALE = 1e6;
 export function buildSteps(legs) {
   /** @type {{ name: string, line: Point[] }[]} */
   const roads = [];
-  /** gaps[i] lies between roads[i] and roads[i + 1]. @type {{ roundabout: boolean, line: Point[] }[]} */
+  /**
+   * gaps[i] lies between roads[i] and roads[i + 1]. A U-turn through a gap in a dual
+   * carriageway starts out as a turn, so it is taken from OSRM rather than measured.
+   * @typedef {{ roundabout: boolean, uturn: boolean, line: Point[] }} Gap
+   * @type {Gap[]}
+   */
   const gaps = [];
-  /** @type {{ roundabout: boolean, line: Point[] } | null} */
-  let gap = null;
+  /** @type {Gap} */
+  let gap = { roundabout: false, uturn: false, line: [] };
+  /** A waypoint clicked on a roundabout ends one leg inside the ring, and the next leg departs from there, still on it. */
+  let inRing = false;
 
   for (const leg of legs) {
     for (const step of leg.steps) {
@@ -55,16 +62,18 @@ export function buildSteps(legs) {
       if (type === "arrive") continue;
       const line = step.geometry.coordinates.map(([lon, lat]) => ({ lat: round(lat), lon: round(lon) }));
       const last = roads.at(-1);
-      const ring = RING_TYPES.has(type);
+      /** @type {boolean} */
+      const ring = RING_TYPES.has(type) || (type === "depart" && inRing);
+      inRing = ring;
+      gap.roundabout ||= ring || type === ROUNDABOUT_TURN;
+      gap.uturn ||= step.maneuver.modifier === "uturn";
       if (last && (ring || (!step.name && step.distance < CONNECTOR_MAX_M))) {
-        gap ??= { roundabout: false, line: [] };
-        gap.roundabout ||= ring;
         gap.line.push(...line);
-      } else if (last && !gap && step.name === last.name && type !== ROUNDABOUT_TURN) {
+      } else if (last && step.name === last.name && !gap.roundabout && !gap.uturn && !gap.line.length) {
         appendLine(last.line, line);
       } else {
-        if (last) gaps.push({ roundabout: Boolean(gap?.roundabout) || type === ROUNDABOUT_TURN, line: gap?.line ?? [] });
-        gap = null;
+        if (last) gaps.push(gap);
+        gap = { roundabout: false, uturn: false, line: [] };
         roads.push({ name: step.name, line });
       }
     }
@@ -78,10 +87,10 @@ export function buildSteps(legs) {
       const prev = roads[i - 1].line;
       const inHeading = bearingDeg(pointAt(prev, lengthM(prev) - HEADING_SPAN_M), prev[prev.length - 1]);
       const outHeading = bearingDeg(road.line[0], pointAt(road.line, HEADING_SPAN_M));
-      const { roundabout, line: gapLine } = gaps[i - 1];
+      const { roundabout, uturn, line: gapLine } = gaps[i - 1];
       steps.push({
         id: nextId(), kind: "junction", osmName: road.name, label: null, note: "",
-        turn: classifyTurn(turnDeg(inHeading, outHeading)), roundabout,
+        turn: uturn ? "uturn" : classifyTurn(turnDeg(inHeading, outHeading)), roundabout,
         at: gapLine.length ? centroid(gapLine) : road.line[0],
       });
     }
