@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Store, STORAGE_KEY, parseDocument, toJson } from "../src/Store.js";
+import { readFileSync } from "node:fs";
+import { Settings, Store, STORAGE_KEY, parseDocument, toJson } from "../src/Store.js";
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -51,4 +52,19 @@ test("routes saved before walking existed read as driven, and the profile is che
   assert.equal(read.profile, "car");
   assert.deepEqual(Object.keys(read), ["id", "name", "profile", "waypoints", "steps", "pins"]);
   assert.throws(() => parseDocument(toJson([{ ...route, profile: "horse" }])), /unknown profile/);
+});
+
+test("settings live under their own sub-keys, apart from the routes", () => {
+  const storage = memoryStorage();
+  const settings = new Settings(storage);
+  assert.equal(settings.get("help"), null);
+  settings.set("help", "hidden");
+  assert.equal(settings.get("help"), "hidden");
+  assert.deepEqual([...storage.data.keys()], ["oliverius.roads.help"]);
+});
+
+test("the shipped samples are valid routes, one for each way of travelling", () => {
+  const { routes } = parseDocument(readFileSync(new URL("../src/samples.json", import.meta.url), "utf8"));
+  assert.deepEqual(routes.map((r) => r.profile), ["foot", "bike", "car"]);
+  assert.ok(routes.every((r) => r.id.startsWith("sample-") && r.steps.length > 0));
 });

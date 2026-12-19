@@ -53,7 +53,7 @@ export class ListView {
       return;
     }
 
-    const way = route.profile === "foot" ? "path" : "road";
+    const way = route.profile === "car" ? "road" : "path";
     const rows = itinerary(route.steps, route.pins, reversed);
     const firstRoad = rows.find((r) => r.type === "road");
     const lastRoad = [...rows].reverse().find((r) => r.type === "road");
@@ -62,7 +62,8 @@ export class ListView {
       if (row.type === "road") {
         const { road, headingDeg } = row;
         this.#element.append(this.#locus(road, ROAD_ICON, road.osmName || `Unnamed ${way}`,
-          `${road.osmName ? "" : "No name on the map · "}${formatDistance(road.distanceM)} · heading ${compass(headingDeg)}`, road.line[0], ticked));
+          // Once renamed, the map's name moves down here: a tooltip never shows on a touch screen.
+          `${road.osmName ? (road.label ? `${road.osmName} · ` : "") : "No name on the map · "}${formatDistance(road.distanceM)} · heading ${compass(headingDeg)}`, road.line[0], ticked));
       } else if (row.type === "junction") {
         const { junction, turn, onto } = row;
         const what = `${TURN_TEXT[turn]}${junction.roundabout ? " at the roundabout" : ""} onto ${onto.label ?? (onto.osmName || `an unnamed ${way}`)}`;
@@ -91,7 +92,7 @@ export class ListView {
       this.#handlers.onEdit();
     });
 
-    const note = el("input", { type: "text", className: "note", value: item.note, placeholder: "Your image for this place" });
+    const note = el("input", { type: "text", className: "note", value: item.note, placeholder: "Notes" });
     note.addEventListener("input", () => {
       item.note = note.value;
       this.#handlers.onEdit();

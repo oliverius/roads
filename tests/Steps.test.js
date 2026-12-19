@@ -159,6 +159,19 @@ test("a waypoint clicked on a roundabout stays part of that junction", () => {
   assert.equal(steps[1].turn, "left");
 });
 
+test("a cycle track crossing a side street's mouth stays one road; a real turn into the side street doesn't", () => {
+  const steps = buildSteps([{
+    steps: [
+      step("Victoria Embankment", "depart", [0, 0], [0, 200]),
+      step("Carmelite Street", "continue", [0, 200], [0, 204]),
+      step("Victoria Embankment", "continue", [0, 204], [0, 400]),
+      step("Temple Avenue", "turn", [0, 400], [-60, 400]),
+    ],
+  }]);
+  assert.deepEqual(steps.map((s) => (s.kind === "road" ? `${s.osmName} ${s.distanceM}` : s.turn)),
+    ["Victoria Embankment 400", "left", "Temple Avenue 60"]);
+});
+
 test("straight on along the same road across a crossing is one road, a turn back onto it is not", () => {
   const steps = buildSteps([{
     steps: [

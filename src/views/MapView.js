@@ -28,13 +28,16 @@ export class MapView {
     this.#map = L.map(element).setView([51.505, -0.09], 13);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routes by <a href="https://project-osrm.org">OSRM</a> (walking via <a href="https://routing.openstreetmap.de">FOSSGIS</a>)',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · routes by <a href="https://project-osrm.org">OSRM</a> (walking and cycling via <a href="https://routing.openstreetmap.de">FOSSGIS</a>)',
     }).addTo(this.#map);
     this.#routeLayer = L.layerGroup().addTo(this.#map);
     this.#highlightLayer = L.layerGroup().addTo(this.#map);
     this.#waypointLayer = L.layerGroup().addTo(this.#map);
     this.#pinLayer = L.layerGroup().addTo(this.#map);
     this.#map.on("click", (e) => handlers.onClick({ lat: e.latlng.lat, lon: e.latlng.lng }));
+    // Leaflet measures its box once; the layout can still settle after that, and phones resize it
+    // when they rotate or show the keyboard.
+    new ResizeObserver(() => this.#map.invalidateSize()).observe(element);
   }
 
   /** @param {Route | null} route @param {Set<string>} ticked @param {boolean} tracing */

@@ -3,11 +3,12 @@
     "checkJs": true,
     "strict": true,
     "target": "ES2022",
-    "module": "ES2022",
+    "module": "ESNext",
+    "resolveJsonModule": true,
     "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
-  "include": ["**/*.js"],
+  "include": ["**/*.js", "samples.json"],
   "exclude": ["vendor"]
 }

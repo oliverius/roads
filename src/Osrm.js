@@ -13,24 +13,25 @@ import { bearingDeg } from "./Geo.js";
 
 /**
  * OSRM's own demo server only routes cars. The FOSSGIS servers behind openstreetmap.org's
- * directions run the same software with a foot profile; the "driving" in their path is ignored.
+ * directions run the same software with foot and bike profiles; the "driving" in their path is ignored.
  * @type {Record<Profile, string>}
  */
 const SERVERS = {
   car: "https://router.project-osrm.org/route/v1/driving/",
   foot: "https://routing.openstreetmap.de/routed-foot/route/v1/driving/",
+  bike: "https://routing.openstreetmap.de/routed-bike/route/v1/driving/",
 };
 /**
  * A click snaps to the nearest road, and on a dual carriageway that can be the one going the
- * other way: the route then runs on to the next roundabout and comes back. So when driving,
- * each click after the first carries the direction from the previous click, and only roads
- * within this many degrees of it may take the click. On foot no way is one-way, so there's
- * nothing to guard against.
+ * other way: the route then runs on to the next roundabout and comes back. So when driving or
+ * cycling (bikes keep to one-way streets too), each click after the first carries the direction
+ * from the previous click, and only roads within this many degrees of it may take the click.
+ * On foot no way is one-way, so there's nothing to guard against.
  */
 const BEARING_TOLERANCE_DEG = 90;
 
 /**
- * The request to try first and, when driving, the one to fall back on.
+ * The request to try first and, when driving or cycling, the one to fall back on.
  * @param {Point[]} waypoints @param {Profile} profile @returns {string[]}
  */
 export function routeUrls(waypoints, profile) {

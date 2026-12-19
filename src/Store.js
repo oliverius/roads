@@ -8,13 +8,13 @@
 /** @typedef {import("./Geo.js").Point} Point */
 /** @typedef {import("./Steps.js").Step} Step */
 /** @typedef {import("./Steps.js").Pin} Pin */
-/** How the route is travelled, which decides the roads it may use. @typedef {"foot" | "car"} Profile */
+/** How the route is travelled, which decides the roads it may use. @typedef {"foot" | "bike" | "car"} Profile */
 /** @typedef {{ id: string, name: string, profile: Profile, waypoints: Point[], steps: Step[], pins: Pin[] }} Route */
 /** @typedef {{ version: 1, routes: Route[] }} Document */
 
 export const STORAGE_KEY = "oliverius.roads";
 const TURNS = ["left", "right", "straight", "uturn"];
-const PROFILES = ["foot", "car"];
+const PROFILES = ["foot", "bike", "car"];
 
 export class Store {
   #storage;
@@ -40,6 +40,37 @@ export class Store {
       return Boolean(this.#storage);
     } catch {
       return false;
+    }
+  }
+}
+
+/**
+ * Small preferences (help at startup, the last route open), each under its own sub-key: they
+ * aren't route data, so they stay out of the document and out of exports.
+ */
+export class Settings {
+  #storage;
+
+  /** @param {Pick<Storage, "getItem" | "setItem"> | null} storage */
+  constructor(storage = safeLocalStorage()) {
+    this.#storage = storage;
+  }
+
+  /** @param {string} name @returns {string | null} */
+  get(name) {
+    try {
+      return this.#storage?.getItem(`${STORAGE_KEY}.${name}`) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** @param {string} name @param {string} value */
+  set(name, value) {
+    try {
+      this.#storage?.setItem(`${STORAGE_KEY}.${name}`, value);
+    } catch {
+      // Not saving a preference costs nothing worth telling anyone about.
     }
   }
 }

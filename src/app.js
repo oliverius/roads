@@ -1,9 +1,10 @@
 // @ts-check
 import { fetchLegs } from "./Osrm.js";
 import { buildSteps } from "./Steps.js";
-import { Store, parseDocument, toJson } from "./Store.js";
+import { Settings, Store, parseDocument, toJson } from "./Store.js";
 import { ListView } from "./views/ListView.js";
 import { MapView } from "./views/MapView.js";
+import sampleDocument from "./samples.json" with { type: "json" };
 
 /** @typedef {import("./Store.js").Route} Route */
 /** @typedef {import("./Store.js").Profile} Profile */
@@ -11,9 +12,13 @@ import { MapView } from "./views/MapView.js";
 /** @typedef {"view" | "trace" | "pin"} Mode */
 
 const store = new Store();
+const settings = new Settings();
 let routes = store.load();
+/** Samples ship with the page and aren't saved; changing one makes it yours (see `adopt`). */
+const freshSamples = () => parseDocument(JSON.stringify(sampleDocument)).routes;
+let samples = freshSamples();
 /** @type {Route | null} */
-let current = routes[0] ?? null;
+let current = byId(settings.get("last")) ?? routes[0] ?? samples[0];
 /** @type {Mode} */
 let mode = "view";
 let reversed = false;
@@ -28,6 +33,13 @@ const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.get
 const routeSelect = /** @type {HTMLSelectElement} */ ($("route-select"));
 const routeName = /** @type {HTMLInputElement} */ ($("route-name"));
 const importFile = /** @type {HTMLInputElement} */ ($("import-file"));
+const helpDialog = /** @type {HTMLDialogElement} */ ($("help-dialog"));
+const helpHide = /** @type {HTMLInputElement} */ ($("help-hide"));
+const menu = $("menu");
+const menuOpen = $("menu-open");
+const scrim = $("menu-scrim");
+/** Below this width the panel's top rows become a menu that slides in (styles.css says the same). */
+const phone = matchMedia("(max-width: 700px)");
 
 const map = new MapView($("map"), {
   onClick: (p) => {
@@ -64,7 +76,7 @@ const list = new ListView($("list"), {
 });
 
 $("new-route").addEventListener("click", () => {
-  current = { id: `r${Date.now().toString(36)}`, name: `Route ${routes.length + 1}`, profile: "foot", waypoints: [], steps: [], pins: [] };
+  current = { id: newId(), name: `Route ${routes.length + 1}`, profile: "foot", waypoints: [], steps: [], pins: [] };
   routes.push(current);
   ticked.clear();
   reversed = false;
@@ -77,9 +89,10 @@ $("new-route").addEventListener("click", () => {
 
 $("delete-route").addEventListener("click", () => {
   if (!current) return status("There's no route to delete.");
+  if (isSample(current)) return status("Samples can't be deleted. Change one to make your own copy.");
   if (!confirm(`Delete "${current.name}", with its labels, notes and pins? This can't be undone.`)) return;
   routes = routes.filter((r) => r !== current);
-  current = routes[0] ?? null;
+  current = routes[0] ?? samples[0];
   ticked.clear();
   setMode("view");
   save();
@@ -88,12 +101,13 @@ $("delete-route").addEventListener("click", () => {
 });
 
 routeSelect.addEventListener("change", () => {
-  current = routes.find((r) => r.id === routeSelect.value) ?? null;
+  current = byId(routeSelect.value);
   ticked.clear();
   reversed = false;
   setMode("view");
   render();
   if (current) map.fit(current);
+  closeMenu();
 });
 
 routeName.addEventListener("input", () => {
@@ -101,9 +115,11 @@ routeName.addEventListener("input", () => {
   current.name = routeName.value;
   save();
   fillRouteSelect();
+  $("route-title").textContent = current.name;
 });
 
 $("walk").addEventListener("click", () => setProfile("foot"));
+$("bike").addEventListener("click", () => setProfile("bike"));
 $("drive").addEventListener("click", () => setProfile("car"));
 
 $("trace").addEventListener("click", () => {
@@ -153,6 +169,7 @@ importFile.addEventListener("change", async () => {
     save();
     render();
     if (current) map.fit(current);
+    closeMenu();
     status(`Imported ${imported.length} route${imported.length === 1 ? "" : "s"}.`);
   } catch (error) {
     status(/** @type {Error} */ (error).message);
@@ -173,6 +190,44 @@ $("place-form").addEventListener("submit", async (event) => {
     status("Couldn't reach the place search. Check the connection.");
   }
 });
+
+$("help").addEventListener("click", () => {
+  closeMenu();
+  helpDialog.showModal();
+});
+$("help-close").addEventListener("click", () => helpDialog.close());
+helpHide.addEventListener("change", () => settings.set("help", helpHide.checked ? "hidden" : "shown"));
+
+menuOpen.addEventListener("click", () => (menu.classList.contains("open") ? closeMenu() : openMenu()));
+scrim.addEventListener("click", closeMenu);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.classList.contains("open")) closeMenu();
+});
+phone.addEventListener("change", closeMenu);
+
+function openMenu() {
+  menu.classList.add("open");
+  scrim.hidden = false;
+  menuOpen.setAttribute("aria-expanded", "true");
+  for (const other of outsideMenu()) other.inert = true;
+  routeSelect.focus();
+}
+
+function closeMenu() {
+  if (!menu.classList.contains("open")) return;
+  menu.classList.remove("open");
+  scrim.hidden = true;
+  menuOpen.setAttribute("aria-expanded", "false");
+  for (const other of outsideMenu()) other.inert = false;
+  if (phone.matches) menuOpen.focus();
+}
+
+/** Everything the open menu covers, which keyboard and screen reader should skip until it closes. */
+function outsideMenu() {
+  const panel = /** @type {HTMLElement} */ (menu.parentElement);
+  const rest = /** @type {HTMLElement[]} */ ([...panel.children]).filter((c) => c !== menu && c !== scrim);
+  return [/** @type {HTMLElement} */ (document.querySelector(".map-side")), ...rest];
+}
 
 /** @param {Point} p */
 function addWaypoint(p) {
@@ -218,6 +273,7 @@ function agreeToRetrace() {
 /** Asks for the roads through the current waypoints and rebuilds the steps. */
 async function route() {
   if (!current) return;
+  adopt();
   const target = current;
   const request = ++routingRequest;
   if (target.waypoints.length < 2) {
@@ -255,7 +311,27 @@ function setMode(next) {
   drawMap();
 }
 
+/** @param {Route} route */
+function isSample(route) {
+  return samples.includes(route);
+}
+
+/**
+ * Every change goes through here (via `save` or `route`): a sample, once changed, becomes one of
+ * your routes, and a fresh copy of it goes back among the samples.
+ */
+function adopt() {
+  if (!current || !isSample(current)) return;
+  current.id = newId();
+  routes.push(current);
+  samples = freshSamples();
+  fillRouteSelect();
+  settings.set("last", current.id);
+  status("This is now your own copy of the sample.");
+}
+
 function save() {
+  adopt();
   if (!store.save(routes)) status("This browser isn't saving. Export your routes to keep them.");
 }
 
@@ -264,18 +340,29 @@ function status(text) {
   $("status").textContent = text;
 }
 
+/** @param {string | null} id */
+function byId(id) {
+  return routes.find((r) => r.id === id) ?? samples.find((r) => r.id === id) ?? null;
+}
+
+function newId() {
+  return `r${Date.now().toString(36)}`;
+}
+
 function fillRouteSelect() {
-  routeSelect.replaceChildren(...routes.map((r) => {
-    const option = document.createElement("option");
-    option.value = r.id;
-    option.textContent = r.name || "Unnamed route";
-    return option;
-  }));
-  if (!routes.length) {
-    const option = document.createElement("option");
-    option.textContent = "No routes yet";
-    routeSelect.append(option);
-  }
+  /** @param {string} label @param {Route[]} group */
+  const optgroup = (label, group) => {
+    const element = document.createElement("optgroup");
+    element.label = label;
+    element.append(...group.map((r) => {
+      const option = document.createElement("option");
+      option.value = r.id;
+      option.textContent = r.name || "Unnamed route";
+      return option;
+    }));
+    return element;
+  };
+  routeSelect.replaceChildren(...(routes.length ? [optgroup("Your routes", routes)] : []), optgroup("Samples", samples));
   if (current) routeSelect.value = current.id;
 }
 
@@ -283,11 +370,22 @@ function drawMap() {
   map.render(current, ticked, mode === "trace");
 }
 
+/** One-way streets and turn rules apply on a bike and in a car, and the map may not know the latest. */
+const ROAD_NOTES = {
+  foot: "",
+  bike: "Cycle routes keep to one-way streets as the map has them, but maps go out of date: follow the road signs.",
+  car: "Driving routes keep to one-way streets as the map has them, but maps go out of date: follow the road signs.",
+};
+
 function render() {
   fillRouteSelect();
   routeName.value = current?.name ?? "";
-  $("walk").setAttribute("aria-pressed", String(current?.profile === "foot"));
-  $("drive").setAttribute("aria-pressed", String(current?.profile === "car"));
+  $("route-title").textContent = current?.name ?? "";
+  for (const [id, profile] of /** @type {const} */ ([["walk", "foot"], ["bike", "bike"], ["drive", "car"]])) {
+    $(id).setAttribute("aria-pressed", String(current?.profile === profile));
+  }
+  $("road-note").textContent = current ? ROAD_NOTES[current.profile] : "";
+  if (current) settings.set("last", current.id);
   list.render(current, reversed, ticked);
   drawMap();
 }
@@ -299,3 +397,5 @@ function roundPoint(p) {
 
 render();
 if (current) map.fit(current);
+helpHide.checked = settings.get("help") === "hidden";
+if (!helpHide.checked) helpDialog.showModal();

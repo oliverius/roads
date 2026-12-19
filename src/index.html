@@ -12,38 +12,96 @@
 <body>
   <main class="app">
     <section class="map-side">
-      <form id="place-form" class="place">
-        <input id="place" type="search" placeholder="Milton Keynes" aria-label="Go to a place">
-        <button type="submit">Go</button>
-      </form>
+      <div class="topbar">
+        <button id="menu-open" class="burger" aria-label="Menu" aria-controls="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <form id="place-form" class="place">
+          <input id="place" type="search" aria-label="Go to a place">
+          <button type="submit">Go</button>
+        </form>
+      </div>
       <div id="map"></div>
     </section>
     <aside class="panel">
-      <div class="bar">
-        <select id="route-select" aria-label="Route"></select>
-        <button id="new-route">New</button>
-        <button id="delete-route">Delete</button>
+      <div id="menu-scrim" class="scrim" hidden></div>
+      <!-- On a wide screen the menu's rows are part of the panel; on a phone it slides in from the left. -->
+      <div id="menu" class="menu" aria-label="Routes">
+        <div class="bar">
+          <select id="route-select" aria-label="Route"></select>
+          <button id="new-route">New</button>
+          <button id="delete-route">Delete</button>
+          <button id="help">Help</button>
+        </div>
+        <div class="bar">
+          <input id="route-name" class="route-name" type="text" placeholder="Home to the supermarket" aria-label="Route name">
+        </div>
+        <div class="bar" role="group" aria-label="Travel by">
+          <button id="walk" class="with-icon" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.5" r="2" /><path d="M12.5 8 11 14l-2.5 7M11 14l3 2.5 1 4.5M12.5 8.5 9 11v3M12.5 8.5l3 3 2.5.5" /></svg>
+            Walk
+          </button>
+          <button id="bike" class="with-icon" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16" r="3.5" /><circle cx="18.5" cy="16" r="3.5" /><path d="M5.5 16 9 9h7l2.5 7M9 9l3.5 7 3.5-7M12.5 16H5.5M16 9l-1-3h-2M7.5 7h3" /></svg>
+            Bicycle
+          </button>
+          <button id="drive" class="with-icon" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-5h13L21 12v4ZM3 12h18" /><circle cx="7.5" cy="16.5" r="2" /><circle cx="16.5" cy="16.5" r="2" /></svg>
+            Drive
+          </button>
+        </div>
+        <div class="bar foot">
+          <button id="export">Export</button>
+          <button id="import">Import</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+          <a class="github-link" href="https://github.com/oliverius/roads" target="_blank" rel="noopener noreferrer"
+            aria-label="View Roads on GitHub (opens in a new tab)" title="View on GitHub">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M12 .7a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.2.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11.1 11.1 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.8 5.4-5.5 5.7.4.4.8 1.1.8 2.1v3.1c0 .4.2.7.8.6A11.5 11.5 0 0 0 12 .7Z" />
+            </svg>
+          </a>
+        </div>
       </div>
-      <div class="bar">
-        <input id="route-name" class="route-name" type="text" placeholder="Home to the supermarket" aria-label="Route name">
-        <button id="walk" aria-pressed="false">Walk</button>
-        <button id="drive" aria-pressed="false">Drive</button>
-      </div>
-      <div class="bar">
+      <p id="route-title" class="route-title"></p>
+      <div class="bar tools">
         <button id="trace" aria-pressed="false">Trace</button>
-        <button id="undo-click">Undo click</button>
-        <button id="add-pin" aria-pressed="false">Add pin</button>
+        <button id="undo-click" class="with-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5" /><path d="M3.5 3.5v5h5" /></svg>
+          <span>Undo<span class="wide-only"> click</span></span>
+        </button>
+        <button id="add-pin" class="with-icon" aria-pressed="false">
+          <span class="pin pin-glyph" aria-hidden="true"></span>
+          <span class="wide-only">Add pin</span><span class="narrow-only">Pin</span>
+        </button>
         <button id="reverse" aria-pressed="false">Reverse</button>
       </div>
+      <p id="road-note" class="hint"></p>
       <p id="hint" class="hint"></p>
       <p id="status" class="status" role="status"></p>
       <div id="list" class="list"></div>
-      <div class="bar foot">
-        <button id="export">Export</button>
-        <button id="import">Import</button>
-        <input id="import-file" type="file" accept="application/json,.json" hidden>
-      </div>
     </aside>
   </main>
+
+  <dialog id="help-dialog" class="help" aria-labelledby="help-title">
+    <!-- Focus starts on the title, so a long help on a phone opens at the top, not at Close. -->
+    <h2 id="help-title" tabindex="-1" autofocus>Roads: a memory palace for routes</h2>
+    <p>Learn a route by heart, or the directions to give someone, by turning it into a memory palace: each road, junction and landmark along the way becomes a place to hang a vivid picture on. Walk the route in your mind and the pictures tell you where to turn.</p>
+    <ol>
+      <li>Search for a place, or move the map there.</li>
+      <li><b>New</b> starts a route. Choose <b>Walk</b>, <b>Bicycle</b> or <b>Drive</b>: it decides which roads the route may use.</li>
+      <li><b>Trace</b>, then click where you start and each junction you pass, in order. Clicking it yourself is the first rehearsal, and the route is the one you take, not the shortest. <b>Undo click</b> takes back the last one.</li>
+      <li><b>Add pin</b>, then click the map to mark a landmark: a shop, a statue, a tree. Drag a pin to move it.</li>
+      <li>Every road, junction and pin becomes a row. Rename it to what you call it, and write a note: the picture that will remind you.</li>
+      <li>Tick a row to light it up on the map. <b>Reverse</b> shows the way back: lefts become rights.</li>
+    </ol>
+    <p>The route list has three samples to look around. Change one and it becomes your own copy.</p>
+    <p>Routes are kept in this browser. <b>Export</b> saves them to a file, and <b>Import</b> brings them back, here or on another device.</p>
+    <p>Routes come from OpenStreetMap, which can be out of date. On a bike or in a car, follow the road signs.</p>
+    <div class="help-foot">
+      <label><input id="help-hide" type="checkbox"> Don't show this at startup</label>
+      <button id="help-close">Close</button>
+    </div>
+    <p class="help-reminder">You can open this again with <b>Help</b><span class="narrow-only"> in the ☰ menu</span>.</p>
+  </dialog>
 </body>
 </html>

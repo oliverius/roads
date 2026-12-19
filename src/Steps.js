@@ -31,6 +31,12 @@ const ROUNDABOUT_TURN = "roundabout turn";
 /** Unnamed pieces shorter than this are a junction's connecting bits (a slip lane), not a road. */
 const CONNECTOR_MAX_M = 50;
 /**
+ * Where a pavement or cycle track crosses the mouth of a side street, OSM names the few metres
+ * of crossing after the side street. A named piece shorter than this, with the same road on
+ * both sides of it, is such a crossing.
+ */
+const CROSSING_MAX_M = 20;
+/**
  * A road's heading at a junction is measured over this stretch next to it: far enough out to
  * miss the curve into the junction, near enough to still be that road's direction.
  */
@@ -79,8 +85,20 @@ export function buildSteps(legs) {
     }
   }
 
-  // Carrying straight on along the same road isn't a decision, so it isn't a junction: on foot,
-  // a crossing or a short unnamed pavement often splits a road this way.
+  // Carrying straight on along the same road isn't a decision, so it isn't a junction: on foot
+  // or by bike, a crossing or a short unnamed pavement often splits a road this way.
+  for (let i = 1; i + 1 < roads.length; ) {
+    const [before, crossing, after] = roads.slice(i - 1, i + 2);
+    const plain = [gaps[i - 1], gaps[i]].every((g) => !g.roundabout && !g.uturn);
+    if (before.name === after.name && lengthM(crossing.line) < CROSSING_MAX_M && plain
+      && classifyTurn(turnBetween(before.line, after.line)) === "straight") {
+      appendLine(before.line, [...gaps[i - 1].line, ...crossing.line, ...gaps[i].line, ...after.line]);
+      roads.splice(i, 2);
+      gaps.splice(i - 1, 2);
+    } else {
+      i++;
+    }
+  }
   for (let i = 1; i < roads.length; ) {
     const gap = gaps[i - 1];
     const straight = classifyTurn(turnBetween(roads[i - 1].line, roads[i].line)) === "straight";
