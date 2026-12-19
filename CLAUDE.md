@@ -29,5 +29,6 @@ A memory palace for routes: trace a route on an OpenStreetMap map by clicking ea
 ## Checks
 
 - `node --test "tests/*.test.js"`.
+- Every push to `main` runs the tests and publishes `src/` to GitHub Pages (`.github/workflows/deploy-pages.yml`, the same as the sibling projects).
 - Typecheck: tsc and `@types/leaflet` installed in a scratch folder, then from `src/`: `tsc -p jsconfig.json --typeRoots <scratch>/node_modules/@types --types leaflet --allowUmdGlobalAccess`, 0 errors expected.
 - Locally: the VS Code task "Serve Roads", or `py -m http.server 8010 --directory src` (also in `.claude/launch.json`). It needs a server: browsers refuse ES modules from `file://`, and OSM tiles expect a Referer. Python's server lets browsers cache modules: reload hard after edits.
