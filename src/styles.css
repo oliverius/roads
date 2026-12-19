@@ -21,13 +21,16 @@ html, body { margin: 0; height: 100%; }
 #map { position: absolute; inset: 0; }
 #map.placing { cursor: crosshair; }
 /* A greyed map leaves the route, pins and highlight as the only strong colours. */
-.leaflet-tile-pane { filter: grayscale(0.8) contrast(0.85) brightness(1.05); }
+.faded .leaflet-tile-pane { filter: grayscale(0.8) contrast(0.85) brightness(1.05); }
 .topbar { position: absolute; z-index: 1000; top: 10px; left: 54px; display: flex; gap: 6px; }
 .place { display: flex; gap: 6px; }
 .place input { width: 220px; }
 .burger { display: none; }
-.colour-picker { position: absolute; z-index: 1000; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.colour-open, .swatch-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0; }
+.map-tools { position: absolute; z-index: 1000; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.map-buttons { display: flex; gap: 6px; }
+/* The fade toggle is on by default, so it shouldn't shout in the accent colour when pressed. */
+.map-tool[aria-pressed] { background: var(--surface); color: var(--text); }
+.map-tool, .swatch-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0; }
 .swatch { width: 18px; height: 18px; border-radius: 50%; background: var(--swatch); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
 .colour-list { display: flex; gap: 6px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
 .colour-list[hidden] { display: none; }
@@ -92,7 +95,7 @@ input[type="text"], input[type="search"], select { height: 32px; padding: 0 8px;
 @media (pointer: coarse) {
   button, input[type="text"], input[type="search"], select { height: 40px; font-size: 16px; }
   .row .label, .row .note { height: 36px; font-size: 16px; }
-  .colour-open, .swatch-button { width: 40px; }
+  .map-tool, .swatch-button { width: 40px; }
 }
 
 /* Phones: the map above the list, and the route's settings in a menu that slides in from the left. */
@@ -105,7 +108,7 @@ input[type="text"], input[type="search"], select { height: 32px; padding: 0 8px;
   .burger svg { width: 22px; height: 22px; }
   .place input, .place button { height: 44px; }
   .leaflet-top.leaflet-left { top: 54px; }
-  .colour-picker { top: 64px; }
+  .map-tools { top: 64px; }
 
   .panel { padding: 8px; gap: 6px; border-left: none; border-top: 1px solid var(--line); }
   .route-title { display: block; margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

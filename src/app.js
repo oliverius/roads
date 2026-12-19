@@ -223,7 +223,7 @@ colourList.append(...Object.entries(ROUTE_COLOURS).map(([name, { name: label, va
 }));
 colourOpen.addEventListener("click", () => (colourList.hidden ? openColours() : closeColours()));
 document.addEventListener("pointerdown", (event) => {
-  if (!colourList.hidden && !colourOpen.parentElement?.contains(/** @type {Node} */ (event.target))) closeColours();
+  if (!colourList.hidden && !colourOpen.closest(".map-tools")?.contains(/** @type {Node} */ (event.target))) closeColours();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !colourList.hidden) {
@@ -241,6 +241,15 @@ function openColours() {
 function closeColours() {
   colourList.hidden = true;
   colourOpen.setAttribute("aria-expanded", "false");
+}
+
+$("fade").addEventListener("click", () => setFaded(!document.querySelector(".map-side")?.classList.contains("faded")));
+
+/** @param {boolean} faded */
+function setFaded(faded) {
+  /** @type {HTMLElement} */ (document.querySelector(".map-side")).classList.toggle("faded", faded);
+  $("fade").setAttribute("aria-pressed", String(faded));
+  settings.set("faded", faded ? "yes" : "no");
 }
 
 /** @param {RouteColour} name */
@@ -445,6 +454,7 @@ function roundPoint(p) {
   return { lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6 };
 }
 
+setFaded(settings.get("faded") !== "no");
 const savedColour = settings.get("colour") ?? "";
 setColour(Object.hasOwn(ROUTE_COLOURS, savedColour) ? /** @type {RouteColour} */ (savedColour) : "blue");
 render();
