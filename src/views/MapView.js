@@ -9,7 +9,17 @@
 /** @typedef {import("../Store.js").Route} Route */
 /** @typedef {import("../Steps.js").Road} Road */
 
-const ROUTE_COLOUR = "#378ADD";
+/**
+ * The route colours to choose from: a few that stay clear of each other's job, none close to
+ * the orange-red highlight. A free choice would let the route vanish into the map.
+ */
+export const ROUTE_COLOURS = {
+  blue: { name: "Blue", value: "#378ADD" },
+  purple: { name: "Purple", value: "#7B3FC4" },
+  magenta: { name: "Magenta", value: "#C2185B" },
+  black: { name: "Black", value: "#1F1F1D" },
+};
+/** @typedef {keyof typeof ROUTE_COLOURS} RouteColour */
 const HIGHLIGHT_COLOUR = "#D85A30";
 
 export class MapView {
@@ -18,6 +28,8 @@ export class MapView {
   #highlightLayer;
   #waypointLayer;
   #pinLayer;
+  /** @type {string} */
+  routeColour = ROUTE_COLOURS.blue.value;
 
   /**
    * @param {HTMLElement} element
@@ -51,7 +63,7 @@ export class MapView {
     if (whole.length) {
       // A white casing under a solid line keeps the route readable over any background, water included.
       L.polyline(whole.map(latLng), { color: "#fff", weight: 10, opacity: 1, interactive: false }).addTo(this.#routeLayer);
-      L.polyline(whole.map(latLng), { color: ROUTE_COLOUR, weight: 6, opacity: 1, interactive: false }).addTo(this.#routeLayer);
+      L.polyline(whole.map(latLng), { color: this.routeColour, weight: 6, opacity: 1, interactive: false }).addTo(this.#routeLayer);
     }
 
     for (const step of route.steps) {

@@ -3,13 +3,14 @@ import { fetchLegs } from "./Osrm.js";
 import { buildSteps } from "./Steps.js";
 import { Settings, Store, parseDocument, toJson } from "./Store.js";
 import { ListView } from "./views/ListView.js";
-import { MapView } from "./views/MapView.js";
+import { MapView, ROUTE_COLOURS } from "./views/MapView.js";
 import sampleDocument from "./samples.json" with { type: "json" };
 
 /** @typedef {import("./Store.js").Route} Route */
 /** @typedef {import("./Store.js").Profile} Profile */
 /** @typedef {import("./Geo.js").Point} Point */
 /** @typedef {"view" | "trace" | "pin"} Mode */
+/** @typedef {import("./views/MapView.js").RouteColour} RouteColour */
 
 const store = new Store();
 const settings = new Settings();
@@ -40,6 +41,8 @@ const menuOpen = $("menu-open");
 const scrim = $("menu-scrim");
 /** Below this width the panel's top rows become a menu that slides in (styles.css says the same). */
 const phone = matchMedia("(max-width: 700px)");
+const colourOpen = $("colour-open");
+const colourList = $("colour-list");
 
 const map = new MapView($("map"), {
   onClick: (p) => {
@@ -204,6 +207,53 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && menu.classList.contains("open")) closeMenu();
 });
 phone.addEventListener("change", closeMenu);
+
+colourList.append(...Object.entries(ROUTE_COLOURS).map(([name, { name: label, value }]) => {
+  const button = Object.assign(document.createElement("button"), { className: "swatch-button", ariaLabel: label, title: label });
+  button.dataset.colour = name;
+  const swatch = Object.assign(document.createElement("span"), { className: "swatch" });
+  swatch.style.setProperty("--swatch", value);
+  button.append(swatch);
+  button.addEventListener("click", () => {
+    setColour(/** @type {RouteColour} */ (name));
+    closeColours();
+    colourOpen.focus();
+  });
+  return button;
+}));
+colourOpen.addEventListener("click", () => (colourList.hidden ? openColours() : closeColours()));
+document.addEventListener("pointerdown", (event) => {
+  if (!colourList.hidden && !colourOpen.parentElement?.contains(/** @type {Node} */ (event.target))) closeColours();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !colourList.hidden) {
+    closeColours();
+    colourOpen.focus();
+  }
+});
+
+function openColours() {
+  colourList.hidden = false;
+  colourOpen.setAttribute("aria-expanded", "true");
+  /** @type {HTMLElement | null} */ (colourList.querySelector('[aria-pressed="true"]'))?.focus();
+}
+
+function closeColours() {
+  colourList.hidden = true;
+  colourOpen.setAttribute("aria-expanded", "false");
+}
+
+/** @param {RouteColour} name */
+function setColour(name) {
+  const { value } = ROUTE_COLOURS[name];
+  map.routeColour = value;
+  settings.set("colour", name);
+  /** @type {HTMLElement} */ (colourOpen.querySelector(".swatch")).style.setProperty("--swatch", value);
+  for (const button of colourList.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.colour === name));
+  }
+  drawMap();
+}
 
 function openMenu() {
   menu.classList.add("open");
@@ -395,6 +445,8 @@ function roundPoint(p) {
   return { lat: Math.round(p.lat * 1e6) / 1e6, lon: Math.round(p.lon * 1e6) / 1e6 };
 }
 
+const savedColour = settings.get("colour") ?? "";
+setColour(Object.hasOwn(ROUTE_COLOURS, savedColour) ? /** @type {RouteColour} */ (savedColour) : "blue");
 render();
 if (current) map.fit(current);
 helpHide.checked = settings.get("help") === "hidden";
