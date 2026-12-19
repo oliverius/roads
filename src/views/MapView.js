@@ -48,7 +48,11 @@ export class MapView {
 
     const roads = /** @type {Road[]} */ (route.steps.filter((s) => s.kind === "road"));
     const whole = roads.flatMap((r) => r.line);
-    if (whole.length) L.polyline(whole.map(latLng), { color: ROUTE_COLOUR, weight: 5, opacity: 0.6, interactive: false }).addTo(this.#routeLayer);
+    if (whole.length) {
+      // A white casing under a solid line keeps the route readable over any background, water included.
+      L.polyline(whole.map(latLng), { color: "#fff", weight: 10, opacity: 1, interactive: false }).addTo(this.#routeLayer);
+      L.polyline(whole.map(latLng), { color: ROUTE_COLOUR, weight: 6, opacity: 1, interactive: false }).addTo(this.#routeLayer);
+    }
 
     for (const step of route.steps) {
       if (!ticked.has(step.id)) continue;
