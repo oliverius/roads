@@ -15,28 +15,38 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 
-.app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; height: 100dvh; }
+/* --panel-min keeps the tool buttons on one row; Divider.js reads it too. */
+.app { --panel-min: 380px; display: grid; grid-template-columns: minmax(0, 1fr) auto clamp(var(--panel-min), var(--panel-width, 420px), 60vw); height: 100vh; height: 100dvh; }
+
+/* The bar between map and panel: a thin line, with a wider invisible strip to grab, for fingers too. */
+.divider { position: relative; z-index: 1001; width: 1px; background: var(--line); cursor: col-resize; touch-action: none; }
+.divider::before { content: ""; position: absolute; inset: 0 -6px; }
+.divider:hover, .divider:focus-visible { background: var(--accent); outline: none; }
 
 .map-side { position: relative; }
 #map { position: absolute; inset: 0; }
 #map.placing { cursor: crosshair; }
 /* A greyed map leaves the route, pins and highlight as the only strong colours. */
 .faded .leaflet-tile-pane { filter: grayscale(0.8) contrast(0.85) brightness(1.05); }
-.topbar { position: absolute; z-index: 1000; top: 10px; left: 54px; display: flex; gap: 6px; }
-.place { display: flex; gap: 6px; }
-.place input { width: 220px; }
+/* The search stops short of the map buttons, and gives way when a wide panel narrows the map. */
+.topbar { position: absolute; z-index: 1000; top: 10px; left: 54px; right: 140px; display: flex; gap: 6px; pointer-events: none; }
+.topbar > * { pointer-events: auto; }
+.place { display: flex; gap: 6px; min-width: 0; }
+.place input { width: 220px; min-width: 0; flex: 0 1 auto; }
 .burger { display: none; }
 .map-tools { position: absolute; z-index: 1000; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .map-buttons { display: flex; gap: 6px; }
 /* The fade toggle is on by default, so it shouldn't shout in the accent colour when pressed. */
 .map-tool[aria-pressed] { background: var(--surface); color: var(--text); }
+.map-tool[aria-pressed="true"] .slash { display: none; }
+.map-tool[hidden] { display: none; }
 .map-tool, .swatch-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0; }
 .swatch { width: 18px; height: 18px; border-radius: 50%; background: var(--swatch); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
 .colour-list { display: flex; gap: 6px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
 .colour-list[hidden] { display: none; }
 .swatch-button[aria-pressed="true"] { background: var(--surface); border-color: var(--text); border-width: 2px; }
 
-.panel { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--page); border-left: 1px solid var(--line); min-height: 0; }
+.panel { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--page); min-height: 0; }
 .bar { display: flex; gap: 6px; }
 .bar select { flex: 1; min-width: 0; }
 /* On a wide screen the menu's rows sit in the panel like any other row; the file row goes last. */
@@ -48,7 +58,7 @@ html, body { margin: 0; height: 100%; }
 .route-title { display: none; }
 .narrow-only { display: none; }
 
-button, input, select { font: inherit; font-size: 14px; }
+button, input, select, textarea { font: inherit; font-size: 14px; }
 button { height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; }
 button:hover { border-color: var(--muted); }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -71,7 +81,7 @@ input[type="text"], input[type="search"], select { height: 32px; padding: 0 8px;
 .row button.icon:hover { color: var(--accent); }
 .pin-row .icon:first-of-type { color: var(--pin); }
 .row .remove { font-size: 20px; }
-.row .label { width: 100%; height: 28px; border-color: transparent; font-weight: 500; padding: 0 4px; }
+.row .label { display: block; width: 100%; min-height: 28px; padding: 4px; border: 1px solid transparent; border-radius: var(--radius); background: var(--surface); color: var(--text); font-weight: 500; line-height: 18px; resize: none; overflow: hidden; }
 .row .label:hover, .row .label:focus { border-color: var(--line); }
 .row .label::placeholder { color: var(--text); opacity: 1; }
 .row .meta { font-size: 12px; color: var(--muted); padding: 0 4px; }
@@ -94,13 +104,21 @@ input[type="text"], input[type="search"], select { height: 32px; padding: 0 8px;
 /* Touch screens (phones and iPads): fingers need bigger targets, and iOS zooms into inputs under 16px. */
 @media (pointer: coarse) {
   button, input[type="text"], input[type="search"], select { height: 40px; font-size: 16px; }
-  .row .label, .row .note { height: 36px; font-size: 16px; }
+  .row .note { height: 36px; font-size: 16px; }
+  .row .label { min-height: 36px; padding: 6px 4px; font-size: 16px; line-height: 22px; }
   .map-tool, .swatch-button { width: 40px; }
+  .app { --panel-min: 440px; }
 }
 
 /* Phones: the map above the list, and the route's settings in a menu that slides in from the left. */
 @media (max-width: 700px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 55% 45%; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(20%, var(--map-share, 55%), 80%) auto minmax(0, 1fr); }
+  /* On a phone the bar lies flat, with a grip so a finger can find it. */
+  .divider { width: auto; height: 14px; background: var(--page); border-top: 1px solid var(--line); cursor: row-resize; }
+  .divider::before { inset: -8px 0; }
+  .divider::after { content: ""; position: absolute; left: 50%; top: 5px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); }
+  .divider:hover, .divider:focus-visible { background: var(--page); }
+  .divider:focus-visible::after { background: var(--accent); }
   .topbar { left: 10px; right: 10px; }
   .place { flex: 1; min-width: 0; }
   .place input { flex: 1; width: auto; min-width: 0; }
@@ -110,7 +128,7 @@ input[type="text"], input[type="search"], select { height: 32px; padding: 0 8px;
   .leaflet-top.leaflet-left { top: 54px; }
   .map-tools { top: 64px; }
 
-  .panel { padding: 8px; gap: 6px; border-left: none; border-top: 1px solid var(--line); }
+  .panel { padding: 8px; gap: 6px; }
   .route-title { display: block; margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tools button { flex: 1; padding: 0 6px; }
   .wide-only { display: none; }

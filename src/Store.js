@@ -126,7 +126,8 @@ function isStep(s) {
   if (s.kind === "road") {
     return Number.isFinite(s.bearingDeg) && Number.isFinite(s.distanceM) && Array.isArray(s.line) && s.line.length > 0 && s.line.every(isPoint);
   }
-  return s.kind === "junction" && TURNS.includes(s.turn) && typeof s.roundabout === "boolean" && isPoint(s.at);
+  return s.kind === "junction" && TURNS.includes(s.turn) && typeof s.roundabout === "boolean" && isPoint(s.at)
+    && (s.line === undefined || (Array.isArray(s.line) && s.line.every(isPoint)));
 }
 
 /** @param {any} p */

@@ -37,6 +37,17 @@ export class ListView {
   constructor(element, handlers) {
     this.#element = element;
     this.#handlers = handlers;
+    // A wider or narrower list wraps the names differently.
+    let width = 0;
+    new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === width) return;
+      width = entry.contentRect.width;
+      this.#fitLabels();
+    }).observe(element);
+  }
+
+  #fitLabels() {
+    for (const label of this.#element.querySelectorAll("textarea.label")) fitHeight(/** @type {HTMLTextAreaElement} */ (label));
   }
 
   /** @param {Route | null} route @param {boolean} reversed @param {Set<string>} ticked */
@@ -74,6 +85,7 @@ export class ListView {
       }
     }
     if (lastRoad?.type === "road") this.#element.append(endRow("Arrive", lastRoad.road, way));
+    this.#fitLabels();
   }
 
   /**
@@ -85,8 +97,17 @@ export class ListView {
     const tick = el("input", { type: "checkbox", checked: ticked.has(item.id), ariaLabel: "Highlight on the map" });
     tick.addEventListener("change", () => this.#handlers.onTick(item.id, tick.checked));
 
-    const label = el("input", { type: "text", className: "label", value: item.label ?? "", placeholder, title: placeholder });
+    // A text area, so a long name wraps instead of being cut off; it is still one line of text.
+    const label = el("textarea", { className: "label", rows: 1, value: item.label ?? "", placeholder, title: placeholder });
+    label.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        label.blur();
+      }
+    });
     label.addEventListener("input", () => {
+      if (label.value.includes("\n")) label.value = label.value.replace(/\s*\n\s*/g, " ");
+      fitHeight(label);
       if (isPin) /** @type {Pin} */ (item).label = label.value;
       else /** @type {Step} */ (item).label = label.value.trim() ? label.value : null;
       this.#handlers.onEdit();
@@ -117,6 +138,19 @@ export class ListView {
 function endRow(word, road, way) {
   return el("div", { className: "row end" }, el("span"), el("span", { className: "icon" }, "⚑"),
     el("div", { className: "body" }, el("div", { className: "end-text" }, `${word}: ${road.label ?? (road.osmName || `unnamed ${way}`)}`)));
+}
+
+/**
+ * Grows a text area to its text. An unrenamed label shows the map's name as its placeholder, and
+ * browsers don't count a placeholder in the height, so it is measured as if it were the text.
+ * @param {HTMLTextAreaElement} area
+ */
+function fitHeight(area) {
+  const { value } = area;
+  if (!value) area.value = area.placeholder;
+  area.style.height = "auto";
+  area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
+  if (!value) area.value = "";
 }
 
 /** @param {number} metres */

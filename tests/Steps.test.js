@@ -59,6 +59,9 @@ test("roads merge across waypoints, and junctions sit between them", () => {
   assert.equal(j2.turn, "left");
   assert.equal(j2.roundabout, true);
   assert.ok(Math.abs(j2.at.lon - pt(1100, 400).lon) < 2e-5);
+  // The ring is kept, so the map draws the way round rather than straight across.
+  assert.equal(j2.kind === "junction" && j2.line?.length, 4);
+  assert.equal(j1.kind === "junction" && j1.line, undefined);
   assert.equal(elm.label, null);
   assert.equal(elm.note, "");
 });

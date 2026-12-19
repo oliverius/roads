@@ -22,17 +22,22 @@
         </form>
       </div>
       <div class="map-tools">
+        <!-- The route's own buttons come first and only once there is a route, so the fade button never moves. -->
         <div class="map-buttons">
-        <button id="fade" class="map-tool" aria-label="Faded map" title="Faded map" aria-pressed="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" /></svg>
-        </button>
-        <button id="colour-open" class="map-tool" aria-label="Route colour" title="Route colour"
-          aria-expanded="false" aria-controls="colour-list"><span class="swatch"></span></button>
+          <button id="show-route" class="map-tool route-tool" aria-label="Show the route" title="Show the route" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /><path class="slash" d="M4 20 20 4" /></svg>
+          </button>
+          <button id="colour-open" class="map-tool route-tool" aria-label="Route colour" title="Route colour"
+            aria-expanded="false" aria-controls="colour-list"><span class="swatch"></span></button>
+          <button id="fade" class="map-tool" aria-label="Faded map" title="Faded map" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" /></svg>
+          </button>
         </div>
         <div id="colour-list" class="colour-list" role="group" aria-label="Route colour" hidden></div>
       </div>
       <div id="map"></div>
     </section>
+    <div id="divider" class="divider" role="separator" tabindex="0" aria-label="Resize the map and the list"></div>
     <aside class="panel">
       <div id="menu-scrim" class="scrim" hidden></div>
       <!-- On a wide screen the menu's rows are part of the panel; on a phone it slides in from the left. -->

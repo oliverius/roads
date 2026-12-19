@@ -13,7 +13,7 @@ import { bearingDeg, distanceM, lengthM, locate, pointAt, turnDeg } from "./Geo.
  * @typedef {{ id: string, kind: "road", osmName: string, label: string | null, note: string,
  *   bearingDeg: number, distanceM: number, line: Point[] }} Road
  * @typedef {{ id: string, kind: "junction", osmName: string, label: string | null, note: string,
- *   turn: Turn, roundabout: boolean, at: Point }} Junction
+ *   turn: Turn, roundabout: boolean, at: Point, line?: Point[] }} Junction
  * @typedef {Road | Junction} Step
  * @typedef {{ id: string, label: string, note: string, at: Point }} Pin
  */
@@ -121,6 +121,8 @@ export function buildSteps(legs) {
         id: nextId(), kind: "junction", osmName: road.name, label: null, note: "",
         turn: uturn ? "uturn" : classifyTurn(turnBetween(roads[i - 1].line, road.line)), roundabout,
         at: gapLine.length ? centroid(gapLine) : road.line[0],
+        // The way through (a roundabout's ring, a slip lane): without it the map would cut straight across.
+        ...(gapLine.length > 1 ? { line: gapLine } : {}),
       });
     }
     steps.push({

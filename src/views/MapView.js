@@ -7,7 +7,6 @@
 
 /** @typedef {import("../Geo.js").Point} Point */
 /** @typedef {import("../Store.js").Route} Route */
-/** @typedef {import("../Steps.js").Road} Road */
 
 /**
  * The route colours to choose from: a few that stay clear of each other's job, none close to
@@ -52,15 +51,17 @@ export class MapView {
     new ResizeObserver(() => this.#map.invalidateSize()).observe(element);
   }
 
-  /** @param {Route | null} route @param {Set<string>} ticked @param {boolean} tracing */
-  render(route, ticked, tracing) {
+  /**
+   * @param {Route | null} route @param {Set<string>} ticked @param {boolean} tracing
+   * @param {boolean} [showLine] false leaves the map's own road names readable underneath
+   */
+  render(route, ticked, tracing, showLine = true) {
     for (const layer of [this.#routeLayer, this.#highlightLayer, this.#waypointLayer, this.#pinLayer]) layer.clearLayers();
     this.#map.getContainer().classList.toggle("placing", tracing);
     if (!route) return;
 
-    const roads = /** @type {Road[]} */ (route.steps.filter((s) => s.kind === "road"));
-    const whole = roads.flatMap((r) => r.line);
-    if (whole.length) {
+    const whole = route.steps.flatMap((s) => (s.kind === "road" ? s.line : s.line ?? []));
+    if (whole.length && showLine) {
       // A white casing under a solid line keeps the route readable over any background, water included.
       L.polyline(whole.map(latLng), { color: "#fff", weight: 10, opacity: 1, interactive: false }).addTo(this.#routeLayer);
       L.polyline(whole.map(latLng), { color: this.routeColour, weight: 6, opacity: 1, interactive: false }).addTo(this.#routeLayer);
@@ -68,10 +69,10 @@ export class MapView {
 
     for (const step of route.steps) {
       if (!ticked.has(step.id)) continue;
-      if (step.kind === "road") {
+      if (step.line && step.line.length > 1) {
         L.polyline(step.line.map(latLng), { color: HIGHLIGHT_COLOUR, weight: 8, interactive: false }).addTo(this.#highlightLayer);
       } else {
-        L.circleMarker(latLng(step.at), { radius: 10, color: HIGHLIGHT_COLOUR, fillColor: HIGHLIGHT_COLOUR, fillOpacity: 1, interactive: false })
+        L.circleMarker(latLng(step.kind === "road" ? step.line[0] : step.at), { radius: 10, color: HIGHLIGHT_COLOUR, fillColor: HIGHLIGHT_COLOUR, fillOpacity: 1, interactive: false })
           .addTo(this.#highlightLayer);
       }
     }
@@ -100,7 +101,7 @@ export class MapView {
   /** Frames the whole route, or its waypoints while it has no roads yet. @param {Route} route */
   fit(route) {
     const points = route.steps.length
-      ? route.steps.flatMap((s) => (s.kind === "road" ? s.line : [s.at]))
+      ? route.steps.flatMap((s) => (s.kind === "road" ? s.line : s.line ?? [s.at]))
       : route.waypoints;
     if (points.length > 1) this.#map.fitBounds(L.latLngBounds(points.map(latLng)), { padding: [30, 30] });
     else if (points.length === 1) this.#map.setView(latLng(points[0]), 16);

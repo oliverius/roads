@@ -2,6 +2,7 @@
 import { fetchLegs } from "./Osrm.js";
 import { buildSteps } from "./Steps.js";
 import { Settings, Store, parseDocument, toJson } from "./Store.js";
+import { makeDivider } from "./views/Divider.js";
 import { ListView } from "./views/ListView.js";
 import { MapView, ROUTE_COLOURS } from "./views/MapView.js";
 import sampleDocument from "./samples.json" with { type: "json" };
@@ -27,6 +28,8 @@ let reversed = false;
 const ticked = new Set();
 /** Set once you agree, while tracing, to re-route a route whose loci have notes. */
 let retraceAgreed = false;
+/** Hiding the route is for a quick look at the road names under it, so it isn't saved. */
+let showRoute = true;
 /** Only the latest routing request may update the route: clicks can outrun the server. */
 let routingRequest = 0;
 
@@ -43,6 +46,8 @@ const scrim = $("menu-scrim");
 const phone = matchMedia("(max-width: 700px)");
 const colourOpen = $("colour-open");
 const colourList = $("colour-list");
+
+makeDivider($("divider"), /** @type {HTMLElement} */ (document.querySelector(".app")), phone, settings);
 
 const map = new MapView($("map"), {
   onClick: (p) => {
@@ -97,6 +102,7 @@ $("delete-route").addEventListener("click", () => {
   routes = routes.filter((r) => r !== current);
   current = routes[0] ?? samples[0];
   ticked.clear();
+  showRoute = true;
   setMode("view");
   save();
   render();
@@ -106,6 +112,7 @@ $("delete-route").addEventListener("click", () => {
 routeSelect.addEventListener("change", () => {
   current = byId(routeSelect.value);
   ticked.clear();
+  showRoute = true;
   reversed = false;
   setMode("view");
   render();
@@ -243,6 +250,11 @@ function closeColours() {
   colourOpen.setAttribute("aria-expanded", "false");
 }
 
+$("show-route").addEventListener("click", () => {
+  showRoute = !showRoute;
+  drawMap();
+});
+
 $("fade").addEventListener("click", () => setFaded(!document.querySelector(".map-side")?.classList.contains("faded")));
 
 /** @param {boolean} faded */
@@ -285,7 +297,7 @@ function closeMenu() {
 function outsideMenu() {
   const panel = /** @type {HTMLElement} */ (menu.parentElement);
   const rest = /** @type {HTMLElement[]} */ ([...panel.children]).filter((c) => c !== menu && c !== scrim);
-  return [/** @type {HTMLElement} */ (document.querySelector(".map-side")), ...rest];
+  return [/** @type {HTMLElement} */ (document.querySelector(".map-side")), $("divider"), ...rest];
 }
 
 /** @param {Point} p */
@@ -360,7 +372,10 @@ async function route() {
 /** @param {Mode} next */
 function setMode(next) {
   mode = next;
-  if (next === "trace") retraceAgreed = false;
+  if (next === "trace") {
+    retraceAgreed = false;
+    showRoute = true;
+  }
   $("trace").setAttribute("aria-pressed", String(mode === "trace"));
   $("add-pin").setAttribute("aria-pressed", String(mode === "pin"));
   $("hint").textContent =
@@ -426,7 +441,11 @@ function fillRouteSelect() {
 }
 
 function drawMap() {
-  map.render(current, ticked, mode === "trace");
+  const hasLine = Boolean(current?.steps.length);
+  for (const tool of document.querySelectorAll(".route-tool")) /** @type {HTMLElement} */ (tool).hidden = !hasLine;
+  if (!hasLine) closeColours();
+  $("show-route").setAttribute("aria-pressed", String(showRoute));
+  map.render(current, ticked, mode === "trace", showRoute);
 }
 
 /** One-way streets and turn rules apply on a bike and in a car, and the map may not know the latest. */
